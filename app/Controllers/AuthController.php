@@ -18,13 +18,16 @@ class AuthController extends BaseController
         $username = $this->request->getVar('username');
         $password = $this->request->getVar('password');
 
-        $dataUser = ['username' => 'natha', 'password' => '9904fd42e4977d5815b5d5679a935ed5', 'role' => 'admin']; // passw 123
+        $dataUser = ['username' => 'natha', 'password' => '9904fd42e4977d5815b5d5679a935ed5', 'role' => 'admin', 'email' => '111202415850@mhs.dinus.ac.id']; // passw anu123
 
         if ($username == $dataUser['username']) {
             if (md5($password) == $dataUser['password']) {
                 session()->set([
                     'username' => $dataUser['username'],
                     'role' => $dataUser['role'],
+                    'email' => $dataUser['email'],
+                    'login_time' => date("Y-m-d H:i:s"),
+                    'Status' => 'sudah login',
                     'isLoggedIn' => TRUE
                 ]);
 
