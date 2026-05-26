@@ -1,1 +1,4 @@
-<h1>ini halaman keranjang</h1>
+<?= $this->extend('layout') ?>
+<?= $this->section('content') ?>
+Ini Halaman Keranjang 
+<?= $this->endSection() ?>
