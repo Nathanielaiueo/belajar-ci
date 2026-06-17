@@ -44,6 +44,7 @@ class TransactionDetailModel extends Model
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
 
+    
     public function getProductsByTransactionIds(array $transactionIds)
 {
     if (empty($transactionIds)) {

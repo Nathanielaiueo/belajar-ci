@@ -91,7 +91,7 @@ class TransaksiController extends BaseController
         $pager = $this->transactionModel->pager;
 
         return $this->response->setJSON([
-            'filter' => [
+                'filter' => [
                 'start' => $start,
                 'end'   => $end,
             ],

@@ -213,6 +213,7 @@ public function buy()
     return redirect()->to(base_url());
 }
 
+
         public function history()
 {
     $username = session()->get('username'); 

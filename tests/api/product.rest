@@ -35,7 +35,7 @@ Authorization: Bearer my-secret-token
 Content-Type: application/json
 
 { 
-  "jumlah": 25
+    "jumlah": 25
 }
 
 ### delete
