@@ -36,12 +36,13 @@
    <?= form_dropdown('layanan', [], '', ['id' => 'layanan', 'class' => 'form-control']) ?>
 </div>
 <div class="col-12">
-    <?= form_label('Ongkir', 'ongkir', ['class' => 'form-label']) ?>
+    <?= form_label('Kode Kupon', 'kupon_code', ['class' => 'form-label']) ?>
     <?= form_input([
-        'name'     => 'ongkir',
-        'id'       => 'ongkir',
-        'class'    => 'form-control',
-        'readonly' => true]) ?>
+        'name'  => 'kupon_code',
+        'id'    => 'kupon_code',
+        'class' => 'form-control',
+        'placeholder' => 'Contoh: HEMAT / SUPER']) ?>
+    <small class="text-muted">Tersedia: HEMAT (15%), SUPER (20%)</small>
 </div>
 <div class="col-12">
     <?= form_submit(
@@ -78,15 +79,35 @@
       endif;
       ?>
       <tr>
-          <td colspan="2"></td>
-          <td>Subtotal</td>
-          <td><?= number_to_currency($total, 'IDR') ?></td>
-      </tr>
-      <tr>
-                  <td colspan="2"></td>
-                  <td>Total</td>
-                  <td><span id="total"><?= number_to_currency($total, 'IDR') ?></span></td>
-                </tr>
+    <td colspan="2"></td>
+    <td>Subtotal</td>
+    <td><?= number_to_currency($total, 'IDR') ?></td>
+</tr>
+<tr>
+    <td colspan="2"></td>
+    <td>Diskon Kupon</td>
+    <td><span id="ket_diskon_kupon">-IDR 0</span></td>
+</tr>
+<tr>
+    <td colspan="2"></td>
+    <td>Biaya Admin</td>
+    <td><span id="ket_biaya_admin">IDR 0</span></td>
+</tr>
+<tr>
+    <td colspan="2"></td>
+    <td>Cashback</td>
+    <td><span id="ket_cashback">IDR 0</span></td>
+</tr>
+<tr>
+    <td colspan="2"></td>
+    <td>Subtotal (+Admin-Kupon)</td>
+    <td><span id="ket_subtotal_adjust"><?= number_to_currency($total, 'IDR') ?></span></td>
+</tr>
+<tr>
+            <td colspan="2"></td>
+            <td>Grand Total (incl. Ongkir)</td>
+            <td><span id="total"><?= number_to_currency($total, 'IDR') ?></span></td>
+          </tr>
              </tbody>
         </table>
     </div>
@@ -95,88 +116,95 @@
 <?= $this->section('script') ?>
 <script>
 $(document).ready(function() {
-      let ongkir = 0;
-let subtotal = <?= $total ?>;
-hitungTotal();
+    let ongkir = 0;
+    let subtotal = <?= $total ?>;
+    hitungTotal();
 
-function hitungTotal() {
-    let total = subtotal + ongkir;
+    function hitungBiayaAdmin(total) {
+        return total <= 20000000 ? total * 0.005 : total * 0.0075;
+    }
 
-    $("#ongkir").val(ongkir);
-    $("#total").text(`IDR ${total.toLocaleString('id-ID')}`);
-    $("#total_harga").val(total);
-}
+    function hitungDiskonKupon(total, kode) {
+        kode = (kode || '').trim().toUpperCase();
+        const daftar = { 'HEMAT': 0.15, 'SUPER': 0.20 };
+        return daftar[kode] ? total * daftar[kode] : 0;
+    }
 
-	$('#kelurahan').select2({
-	    placeholder: 'Cari daerah tujuan',
-	    minimumInputLength: 3, 
+    function hitungCashback(total) {
+        return total > 10000000 ? total * 0.02 : 0;
+    }
+
+    function formatRupiah(angka) {
+        return `IDR ${Math.round(angka).toLocaleString('id-ID')}`;
+    }
+
+    function hitungTotal() {
+        const kuponCode = $('#kupon_code').val();
+
+        const biayaAdmin  = hitungBiayaAdmin(subtotal);
+        const diskonKupon = hitungDiskonKupon(subtotal, kuponCode);
+        const cashback    = hitungCashback(subtotal);
+
+        const subtotalAdjust = subtotal - diskonKupon + biayaAdmin;
+        const grandTotal = subtotalAdjust + ongkir;
+
+        $('#ket_biaya_admin').text(formatRupiah(biayaAdmin));
+        $('#ket_diskon_kupon').text('-' + formatRupiah(diskonKupon));
+        $('#ket_cashback').text(formatRupiah(cashback));
+        $('#ket_subtotal_adjust').text(formatRupiah(subtotalAdjust));
+
+        $("#ongkir").val(ongkir);
+        $("#total").text(formatRupiah(grandTotal));
+        $("#total_harga").val(grandTotal);
+    }
+
+    $('#kupon_code').on('input', hitungTotal);
+
+    $('#kelurahan').select2({
+        placeholder: 'Cari daerah tujuan',
+        minimumInputLength: 3, 
         ajax: {
-    url: '<?= site_url('ajax/destinations') ?>',
-    dataType: 'json',
-    delay: 300,
-    data: function(params) {
-        return {
-            q: params.term
-        };
-    },
-    processResults: function(data) {
-        return data;
-    },
-    cache: true
-}
-	});
+            url: '<?= site_url('ajax/destinations') ?>',
+            dataType: 'json',
+            delay: 300,
+            data: function(params) {
+                return { q: params.term };
+            },
+            processResults: function(data) {
+                return data;
+            },
+            cache: true
+        }
+    });
 
-      $("#kelurahan").on('change', function () {
-    let id_kelurahan = $(this).val();
+    $("#kelurahan").on('change', function () {
+        let id_kelurahan = $(this).val();
 
-    $("#layanan").empty();
-    ongkir = 0;
-    hitungTotal(); 
+        $("#layanan").empty();
+        ongkir = 0;
+        hitungTotal(); 
 
-    $.ajax({
-    url: "<?= site_url('ajax/costs') ?>", 
-    dataType: "json",
-    data: {
-        destination: id_kelurahan
-    },
-    success: function (data) { 
-        data.forEach(function (item) {
-            $("#layanan").append(
-                $('<option>', {
-                    value: item.cost,
-                    text: `${item.description} (${item.service}) : estimasi ${item.etd}`
-                })
-            );
+        $.ajax({
+            url: "<?= site_url('ajax/costs') ?>", 
+            dataType: "json",
+            data: { destination: id_kelurahan },
+            success: function (data) { 
+                data.forEach(function (item) {
+                    $("#layanan").append(
+                        $('<option>', {
+                            value: item.cost,
+                            text: `${item.description} (${item.service}) : estimasi ${item.etd}`
+                        })
+                    );
+                });
+            }
         });
-    }
-});
+    });
 
-$("#layanan").on('change', function() {
-    ongkir = parseInt($(this).val());
-    hitungTotal();
-}); 
-$.ajax({
-    url: "<?= site_url('ajax/costs') ?>", 
-    dataType: "json",
-    data: {
-        destination: id_kelurahan
-    },
-    success: function (data) { 
-        data.forEach(function (item) {
-            $("#layanan").append(
-                $('<option>', {
-                    value: item.cost,
-                    text: `${item.description} (${item.service}) : estimasi ${item.etd}`
-                })
-            );
-        });
-    }
-});
-});
-$("#layanan").on('change', function() {
-    ongkir = parseInt($(this).val());
-    hitungTotal();
-}); 
+    $("#layanan").on('change', function() {
+        ongkir = parseInt($(this).val());
+        hitungTotal();
+    }); 
 });
 </script>
 <?= $this->endSection() ?>
